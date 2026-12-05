@@ -399,7 +399,10 @@ function loadGstReconciliation() {
     var html = '';
     for (var i = 0; i < data.rows.length; i++) {
       var r = data.rows[i];
-      var mismatchLabel = r.lineGstMismatch ? 'Line GST mismatch' : 'Mismatch';
+      var mismatches = [];
+      if (r.discountMismatch) mismatches.push('Discount');
+      if (r.lineGstMismatch) mismatches.push('Line GST');
+      var mismatchLabel = mismatches.length ? mismatches.join(' and ') + ' mismatch' : 'Mismatch';
       var badge = r.matched
         ? '<span class="status-pill completed">Matched</span>'
         : '<span class="status-pill cancelled">' + mismatchLabel + '</span>';

@@ -83,7 +83,7 @@ test('the printable invoice uses each HSN slab on the discounted amount', () => 
   assert.deepEqual(totals, {
     subtotal: 1000, discount: 100, tax: 105.30,
     cgst: 52.65, sgst: 52.65, total: 1005.30,
-    hasLineGst: true, hasSavedLineGst: true, totalMatches: true,
+    hasLineGst: true, hasSavedLineGst: true, lineGstMismatch: false, totalMatches: true,
   });
   assert.deepEqual(
     rows.map(({ hsn, gstPercent, lineTax }) => ({ hsn, gstPercent, lineTax })),
@@ -160,7 +160,7 @@ test('reconciliation agrees with billing on GST and discount even when the invoi
     ledgerSubtotal: 1000, ledgerDiscount: 100, ledgerTax: 162, ledgerTotal: 1062,
     recalculatedSubtotal: 1000,
     invoiceDiscount: 100, invoiceTax: 162, invoiceTotal: 1062,
-    delta: 0, lineGstMismatch: false, matched: true,
+    delta: 0, discountMismatch: false, lineGstMismatch: false, matched: true,
   });
   assert.doesNotMatch(invoice.render(order), /Accountant Reconciliation Notice/);
 });
@@ -262,6 +262,23 @@ test('reconciliation flags saved line GST discrepancies even when they offset', 
   assert.equal(rows[0].delta, 0);
   assert.equal(rows[0].lineGstMismatch, true);
   assert.equal(rows[0].matched, false);
+  const html = invoice.render(order);
+  assert.match(html, /The saved line GST differs from GST recalculated/);
+  assert.match(html, /Invoice Total<\/td><td class="r">₹1005\.30/);
+});
+
+test('reconciliation flags impossible recorded discounts when GST and totals otherwise agree', () => {
+  const items = [{ name: 'Tea', hsn: '0902', price: 100, qty: 1 }];
+  const db = { orders: [
+    { items, subtotal: 100, coupon: '', discount: 50, tax: 9, total: 59 },
+    { items, subtotal: 100, coupon: 'WELCOME', discount: -10, tax: 19.80, total: 129.80 },
+    { items, subtotal: 100, coupon: 'WELCOME', discount: 110, tax: -1.80, total: -11.80 },
+  ] };
+
+  const { mismatchCount, totalDelta, rows } = reports.getGstReconciliation(db);
+  assert.equal(mismatchCount, 3);
+  assert.equal(totalDelta, 0);
+  assert.ok(rows.every(row => row.discountMismatch && !row.matched));
 });
 
 test('the invoice warns when the saved grand total differs from its displayed components', () => {
