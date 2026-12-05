@@ -399,9 +399,13 @@ function loadGstReconciliation() {
     var html = '';
     for (var i = 0; i < data.rows.length; i++) {
       var r = data.rows[i];
+      var mismatches = [];
+      if (r.discountMismatch) mismatches.push('Discount');
+      if (r.lineGstMismatch) mismatches.push('Line GST');
+      var mismatchLabel = mismatches.length ? mismatches.join(' and ') + ' mismatch' : 'Mismatch';
       var badge = r.matched
         ? '<span class="status-pill completed">Matched</span>'
-        : '<span class="status-pill cancelled">Mismatch</span>';
+        : '<span class="status-pill cancelled">' + mismatchLabel + '</span>';
 
       var deltaStr = (r.delta > 0 ? '+' : '') + fmtMoney(r.delta);
       var deltaStyle = r.matched ? 'color:#15803d' : 'color:#b91c1c;font-weight:700';
@@ -415,6 +419,7 @@ function loadGstReconciliation() {
         '<td class="r">-' + fmtMoney(r.ledgerDiscount) + '</td>' +
         '<td class="r">' + fmtMoney(r.ledgerTax) + '</td>' +
         '<td class="r"><strong>' + fmtMoney(r.ledgerTotal) + '</strong></td>' +
+        '<td class="r">' + fmtMoney(r.recalculatedSubtotal) + '</td>' +
         '<td class="r">-' + fmtMoney(r.invoiceDiscount) + '</td>' +
         '<td class="r">' + fmtMoney(r.invoiceTax) + '</td>' +
         '<td class="r"><strong>' + fmtMoney(r.invoiceTotal) + '</strong></td>' +
