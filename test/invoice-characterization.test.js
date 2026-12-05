@@ -262,7 +262,11 @@ test('reconciliation flags saved line GST discrepancies even when they offset', 
   assert.equal(rows[0].delta, 0);
   assert.equal(rows[0].lineGstMismatch, true);
   assert.equal(rows[0].matched, false);
+  assert.match(invoice.render(order), /The saved line GST differs from GST recalculated/);
+
+  order.items[1].gstTax = 43.20;
   const html = invoice.render(order);
+  assert.match(html, /Line GST could not be determined/);
   assert.match(html, /The saved line GST differs from GST recalculated/);
   assert.match(html, /Invoice Total<\/td><td class="r">₹1005\.30/);
 });
@@ -273,10 +277,12 @@ test('reconciliation flags impossible recorded discounts when GST and totals oth
     { items, subtotal: 100, coupon: '', discount: 50, tax: 9, total: 59 },
     { items, subtotal: 100, coupon: 'WELCOME', discount: -10, tax: 19.80, total: 129.80 },
     { items, subtotal: 100, coupon: 'WELCOME', discount: 110, tax: -1.80, total: -11.80 },
+    { items, subtotal: 100, coupon: '', discount: false, tax: 18, total: 118 },
+    { items, subtotal: 100, coupon: '', discount: '', tax: 18, total: 118 },
   ] };
 
   const { mismatchCount, totalDelta, rows } = reports.getGstReconciliation(db);
-  assert.equal(mismatchCount, 3);
+  assert.equal(mismatchCount, 5);
   assert.equal(totalDelta, 0);
   assert.ok(rows.every(row => row.discountMismatch && !row.matched));
 });
